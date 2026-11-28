@@ -2,6 +2,7 @@ package io.github.jn0v.traceglass.feature.tracing.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.jn0v.traceglass.core.session.GridMode
 import io.github.jn0v.traceglass.core.session.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +27,9 @@ class SettingsViewModel(
                         audioFeedbackEnabled = data.audioFeedbackEnabled,
                         breakReminderEnabled = data.breakReminderEnabled,
                         breakReminderIntervalMinutes = data.breakReminderIntervalMinutes,
-                        perspectiveCorrectionEnabled = data.perspectiveCorrectionEnabled
+                        perspectiveCorrectionEnabled = data.perspectiveCorrectionEnabled,
+                        gridMode = data.gridMode,
+                        autoStartTimelapse = data.autoStartTimelapse
                     )
                 }
             }
@@ -55,6 +58,18 @@ class SettingsViewModel(
     fun onPerspectiveCorrectionToggled(enabled: Boolean) {
         viewModelScope.launch {
             repository.setPerspectiveCorrectionEnabled(enabled)
+        }
+    }
+
+    fun onGridChanged(mode: GridMode) {
+        viewModelScope.launch {
+            repository.setGridMode(mode)
+        }
+    }
+
+    fun onAutoStartTimelapseToggled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setAutoStartTimelapse(enabled)
         }
     }
 

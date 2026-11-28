@@ -49,6 +49,8 @@ class TimelapseSession(
 
     fun restoreFromExisting(existingCount: Int) {
         if (existingCount <= 0) return
+        captureJob?.cancel()
+        captureJob = null
         _snapshotCount.value = existingCount
         _state.value = TimelapseState.PAUSED
     }
@@ -68,7 +70,7 @@ class TimelapseSession(
                 } catch (e: Exception) {
                     Log.w(TAG, "Snapshot capture #$index failed", e)
                 }
-                delay(intervalMs)
+                delay(if (intervalMs <= 0L) 1000L else intervalMs)
             }
         }
     }
