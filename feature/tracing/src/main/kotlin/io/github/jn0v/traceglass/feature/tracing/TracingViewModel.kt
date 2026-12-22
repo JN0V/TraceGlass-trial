@@ -173,7 +173,9 @@ class TracingViewModel(
     fun onOverlayGesture(centroid: Offset, pan: Offset, zoom: Float, rotation: Float) {
         if (_uiState.value.isOverlayLocked) return
         manualOffset += pan
-        if (zoom != 1f) {
+        // A zoom that is not positive and finite (0, negative, NaN, infinite) is ignored:
+        // multiplied in, it would lose the overlay's scale for good.
+        if (zoom != 1f && isValidScaleFactor(zoom)) {
             // Adjust offset so scale originates from the gesture centroid, not the view center
             val viewCenter = Offset(viewWidth / 2f, viewHeight / 2f)
             manualOffset += (centroid - viewCenter) * (1f - zoom)
@@ -195,10 +197,14 @@ class TracingViewModel(
 
     fun onOverlayScale(scaleFactor: Float) {
         if (_uiState.value.isOverlayLocked) return
+        // A factor that is not positive and finite is ignored: 0 would leave the scale at 0 for good.
+        if (!isValidScaleFactor(scaleFactor)) return
         manualScaleFactor *= scaleFactor
         updateOverlayFromCombined()
         debounceSave()
     }
+
+    private fun isValidScaleFactor(factor: Float): Boolean = factor.isFinite() && factor > 0f
 
     fun onOverlayRotate(angleDelta: Float) {
         if (_uiState.value.isOverlayLocked) return
