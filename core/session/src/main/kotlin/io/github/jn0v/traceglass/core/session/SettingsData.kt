@@ -10,3 +10,9 @@ data class SettingsData(
     val gridMode: GridMode = GridMode.OFF,
     val autoStartTimelapse: Boolean = true
 )
+
+/** Shortest break-reminder interval a person can pick, in minutes. */
+const val MIN_BREAK_INTERVAL_MINUTES = 5
+
+/** Longest break-reminder interval a person can pick, in minutes. */
+const val MAX_BREAK_INTERVAL_MINUTES = 60
