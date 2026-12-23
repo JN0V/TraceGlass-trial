@@ -176,15 +176,17 @@ class TracingViewModel(
 
     fun onOverlayGesture(centroid: Offset, pan: Offset, zoom: Float, rotation: Float) {
         if (_uiState.value.isOverlayLocked) return
-        manualOffset += pan
         // A zoom that is not positive and finite (0, negative, NaN, infinite) is ignored:
         // multiplied in, it would lose the overlay's scale for good.
         if (zoom != 1f && isValidScaleFactor(zoom)) {
-            // Adjust offset so scale originates from the gesture centroid, not the view center
+            // Scale around the gesture centroid: the image centre sits at viewCenter + offset,
+            // so its distance to the centroid is multiplied by the zoom, which keeps the
+            // image point under the fingers in place, whatever the current offset.
             val viewCenter = Offset(viewWidth / 2f, viewHeight / 2f)
-            manualOffset += (centroid - viewCenter) * (1f - zoom)
+            manualOffset = manualOffset * zoom + (centroid - viewCenter) * (1f - zoom)
             manualScaleFactor *= zoom
         }
+        manualOffset += pan
         if (rotation != 0f) {
             manualRotation += rotation
         }
