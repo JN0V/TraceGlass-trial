@@ -3,6 +3,8 @@ package io.github.jn0v.traceglass.feature.tracing.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.jn0v.traceglass.core.session.GridMode
+import io.github.jn0v.traceglass.core.session.MAX_BREAK_INTERVAL_MINUTES
+import io.github.jn0v.traceglass.core.session.MIN_BREAK_INTERVAL_MINUTES
 import io.github.jn0v.traceglass.core.session.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -74,7 +76,7 @@ class SettingsViewModel(
     }
 
     companion object {
-        const val MIN_INTERVAL = 5
-        const val MAX_INTERVAL = 60
+        const val MIN_INTERVAL = MIN_BREAK_INTERVAL_MINUTES
+        const val MAX_INTERVAL = MAX_BREAK_INTERVAL_MINUTES
     }
 }
