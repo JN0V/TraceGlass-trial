@@ -448,6 +448,15 @@ class TracingViewModelTest {
         }
 
         @Test
+        fun `an infinite opacity is clamped to 0 or 1`() {
+            val viewModel = createViewModel()
+            viewModel.onOpacityChanged(Float.POSITIVE_INFINITY)
+            assertEquals(1f, viewModel.uiState.value.overlayOpacity)
+            viewModel.onOpacityChanged(Float.NEGATIVE_INFINITY)
+            assertEquals(0f, viewModel.uiState.value.overlayOpacity)
+        }
+
+        @Test
         fun `onToggleOpacitySlider opens slider`() {
             val viewModel = createViewModel()
             assertFalse(viewModel.uiState.value.isOpacitySliderVisible)

@@ -154,6 +154,8 @@ class TracingViewModel(
     }
 
     fun onOpacityChanged(opacity: Float) {
+        // coerceIn lets NaN through: keep the current opacity instead.
+        if (opacity.isNaN()) return
         _uiState.update { it.copy(overlayOpacity = opacity.coerceIn(0f, 1f)) }
         debounceSave()
     }
