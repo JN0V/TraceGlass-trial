@@ -252,6 +252,7 @@ class TracingViewModel(
 
     fun onViewportZoom(zoomFactor: Float) {
         if (!_uiState.value.isOverlayLocked) return
+        if (!zoomFactor.isFinite()) return
         _uiState.update {
             val newZoom = (it.viewportZoom * zoomFactor).coerceIn(1f, 5f)
             val maxPanX = (newZoom - 1f) * viewWidth / 2f
