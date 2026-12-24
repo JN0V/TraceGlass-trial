@@ -609,6 +609,10 @@ class TracingViewModel(
         manualOffset = Offset(data.overlayOffsetX, data.overlayOffsetY)
         manualScaleFactor = data.overlayScale
         manualRotation = data.overlayRotation
+        // Hold the saved pan within the bounds its zoom allows, as onViewportPan does.
+        // A zoom saved below 1 allows no pan (and must not give inverted bounds).
+        val maxPanX = ((data.viewportZoom - 1f) * viewWidth / 2f).coerceAtLeast(0f)
+        val maxPanY = ((data.viewportZoom - 1f) * viewHeight / 2f).coerceAtLeast(0f)
         _uiState.update {
             it.copy(
                 showResumeSessionDialog = false,
@@ -621,8 +625,8 @@ class TracingViewModel(
                 isSessionActive = data.isSessionActive,
                 isOverlayLocked = data.isOverlayLocked,
                 viewportZoom = data.viewportZoom,
-                viewportPanX = data.viewportPanX,
-                viewportPanY = data.viewportPanY
+                viewportPanX = data.viewportPanX.coerceIn(-maxPanX, maxPanX),
+                viewportPanY = data.viewportPanY.coerceIn(-maxPanY, maxPanY)
             )
         }
         restoreState.set(RestoreState.Completed)
