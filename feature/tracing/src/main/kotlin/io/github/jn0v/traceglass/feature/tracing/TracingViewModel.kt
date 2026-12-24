@@ -187,7 +187,9 @@ class TracingViewModel(
             manualScaleFactor *= zoom
         }
         manualOffset += pan
-        if (rotation != 0f) {
+        // An angle that is not finite (NaN, infinite) is ignored: added in, it would lose
+        // the overlay's rotation for good. The rest of the gesture still applies.
+        if (rotation != 0f && rotation.isFinite()) {
             manualRotation += rotation
         }
         updateOverlayFromCombined()
@@ -214,6 +216,9 @@ class TracingViewModel(
 
     fun onOverlayRotate(angleDelta: Float) {
         if (_uiState.value.isOverlayLocked) return
+        // An angle that is not finite (NaN, infinite) is ignored: added in, it would lose
+        // the overlay's rotation for good.
+        if (!angleDelta.isFinite()) return
         manualRotation += angleDelta
         updateOverlayFromCombined()
         debounceSave()
