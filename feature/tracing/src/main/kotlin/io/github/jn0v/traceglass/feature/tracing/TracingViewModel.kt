@@ -186,7 +186,11 @@ class TracingViewModel(
             manualOffset = manualOffset * zoom + (centroid - viewCenter) * (1f - zoom)
             manualScaleFactor *= zoom
         }
-        manualOffset += pan
+        // A pan with a coordinate that is not finite (NaN, infinite) is ignored whole: added
+        // in, it would lose the overlay's offset for good. The rest of the gesture still applies.
+        if (isFiniteDistance(pan)) {
+            manualOffset += pan
+        }
         // An angle that is not finite (NaN, infinite) is ignored: added in, it would lose
         // the overlay's rotation for good. The rest of the gesture still applies.
         if (rotation != 0f && rotation.isFinite()) {
@@ -198,10 +202,16 @@ class TracingViewModel(
 
     fun onOverlayDrag(delta: Offset) {
         if (_uiState.value.isOverlayLocked) return
+        // A distance with a coordinate that is not finite (NaN, infinite) is ignored whole:
+        // added in, it would lose the overlay's offset for good.
+        if (!isFiniteDistance(delta)) return
         manualOffset += delta
         updateOverlayFromCombined()
         debounceSave()
     }
+
+    private fun isFiniteDistance(distance: Offset): Boolean =
+        distance.x.isFinite() && distance.y.isFinite()
 
     fun onOverlayScale(scaleFactor: Float) {
         if (_uiState.value.isOverlayLocked) return
