@@ -1779,7 +1779,7 @@ class TracingViewModelTest {
         @Test
         fun `restoreSession only runs once`() = runTest {
             val repo = FakeSessionRepository()
-            repo.save(SessionData(imageUri = "file:///img"))
+            repo.save(SessionData(imageUri = "file:///img", overlayOffsetX = 120f))
 
             val viewModel = createViewModel(sessionRepository = repo)
             viewModel.restoreSession()
@@ -1802,7 +1802,7 @@ class TracingViewModelTest {
 
                 var shouldCancel = true
                 val cancellingRepo = object : SessionRepository {
-                    private val data = MutableStateFlow(SessionData(imageUri = "file:///img"))
+                    private val data = MutableStateFlow(SessionData(imageUri = "file:///img", overlayOffsetX = 120f))
                     override val sessionData: kotlinx.coroutines.flow.Flow<SessionData> = kotlinx.coroutines.flow.flow {
                         if (shouldCancel) throw kotlin.coroutines.cancellation.CancellationException("simulated cancellation")
                         emit(data.value)
@@ -1839,7 +1839,7 @@ class TracingViewModelTest {
             try {
                 var shouldFail = true
                 val failingRepo = object : SessionRepository {
-                    private val data = MutableStateFlow(SessionData(imageUri = "file:///img"))
+                    private val data = MutableStateFlow(SessionData(imageUri = "file:///img", overlayOffsetX = 120f))
                     override val sessionData: kotlinx.coroutines.flow.Flow<SessionData> = kotlinx.coroutines.flow.flow {
                         if (shouldFail) throw java.io.IOException("DataStore corruption")
                         emit(data.value)
