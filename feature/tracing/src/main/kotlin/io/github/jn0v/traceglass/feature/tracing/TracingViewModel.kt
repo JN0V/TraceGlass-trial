@@ -605,6 +605,13 @@ class TracingViewModel(
             // Store pending restore data and show dialog
             pendingRestoreData.set(data)
 
+            // Only a picture, every other field at its default: the picture just
+            // picked in the walkthrough, not a session to resume. Apply it unasked.
+            if (data == SessionData(imageUri = data.imageUri)) {
+                onResumeSessionAccepted()
+                return
+            }
+
             _uiState.update { it.copy(showResumeSessionDialog = true) }
         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
             // Transition back to Idle so retry works after cancellation
