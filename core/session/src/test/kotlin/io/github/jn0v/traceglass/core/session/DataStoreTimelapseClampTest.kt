@@ -34,4 +34,30 @@ class DataStoreTimelapseClampTest {
         assertEquals(60, data.timelapseIntervalSeconds)
         assertEquals(60, data.timelapseFps)
     }
+
+    @Test
+    fun `saving 0 stores 1 and saving 999 stores 60`() = runTest {
+        val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            File(tempDir, "clamp_save.preferences_pb")
+        }
+        val interval = intPreferencesKey("settings_timelapse_interval_seconds")
+        val fps = intPreferencesKey("settings_timelapse_fps")
+        val repo = DataStoreSettingsRepository(dataStore)
+
+        repo.setTimelapseIntervalSeconds(0)
+        repo.setTimelapseFps(0)
+        var prefs = dataStore.data.first()
+        assertEquals(MIN_TIMELAPSE_INTERVAL_SECONDS, prefs[interval])
+        assertEquals(MIN_TIMELAPSE_FPS, prefs[fps])
+        assertEquals(1, repo.settingsData.first().timelapseIntervalSeconds)
+        assertEquals(1, repo.settingsData.first().timelapseFps)
+
+        repo.setTimelapseIntervalSeconds(999)
+        repo.setTimelapseFps(999)
+        prefs = dataStore.data.first()
+        assertEquals(MAX_TIMELAPSE_INTERVAL_SECONDS, prefs[interval])
+        assertEquals(MAX_TIMELAPSE_FPS, prefs[fps])
+        assertEquals(60, repo.settingsData.first().timelapseIntervalSeconds)
+        assertEquals(60, repo.settingsData.first().timelapseFps)
+    }
 }

@@ -13,6 +13,8 @@ import io.github.jn0v.traceglass.core.overlay.OverlayTransform
 import io.github.jn0v.traceglass.core.overlay.OverlayTransformCalculator
 import io.github.jn0v.traceglass.core.overlay.TrackingStateManager
 import io.github.jn0v.traceglass.core.overlay.TrackingStatus
+import io.github.jn0v.traceglass.core.session.DEFAULT_TIMELAPSE_FPS
+import io.github.jn0v.traceglass.core.session.DEFAULT_TIMELAPSE_INTERVAL_SECONDS
 import io.github.jn0v.traceglass.core.session.SessionData
 import io.github.jn0v.traceglass.core.session.SessionRepository
 import io.github.jn0v.traceglass.core.session.SettingsRepository
@@ -73,8 +75,8 @@ class TracingViewModel(
     private val _renderMatrix = MutableStateFlow<FloatArray?>(null)
     val renderMatrix: StateFlow<FloatArray?> = _renderMatrix.asStateFlow()
 
-    private var timelapseIntervalSeconds = 5
-    private var timelapseFps = 10
+    private var timelapseIntervalSeconds = DEFAULT_TIMELAPSE_INTERVAL_SECONDS
+    private var timelapseFps = DEFAULT_TIMELAPSE_FPS
     private var breakReminderEnabled = false
     private var breakReminderIntervalMinutes = 30
     private var audioFeedbackEnabled = false

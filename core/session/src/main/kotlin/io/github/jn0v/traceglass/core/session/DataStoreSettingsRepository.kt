@@ -35,8 +35,10 @@ class DataStoreSettingsRepository(
                 gridMode = prefs[KEY_GRID_MODE]
                     ?.let { name -> GridMode.entries.firstOrNull { it.name == name } }
                     ?: GridMode.OFF,
-                timelapseIntervalSeconds = (prefs[KEY_TIMELAPSE_INTERVAL] ?: 5).coerceIn(1, 60),
-                timelapseFps = (prefs[KEY_TIMELAPSE_FPS] ?: 10).coerceIn(1, 60),
+                timelapseIntervalSeconds = (prefs[KEY_TIMELAPSE_INTERVAL] ?: DEFAULT_TIMELAPSE_INTERVAL_SECONDS)
+                    .coerceIn(MIN_TIMELAPSE_INTERVAL_SECONDS, MAX_TIMELAPSE_INTERVAL_SECONDS),
+                timelapseFps = (prefs[KEY_TIMELAPSE_FPS] ?: DEFAULT_TIMELAPSE_FPS)
+                    .coerceIn(MIN_TIMELAPSE_FPS, MAX_TIMELAPSE_FPS),
                 autoStartTimelapse = prefs[KEY_AUTO_START_TIMELAPSE] ?: true
             )
         }
@@ -62,11 +64,11 @@ class DataStoreSettingsRepository(
     }
 
     override suspend fun setTimelapseIntervalSeconds(seconds: Int) {
-        dataStore.edit { it[KEY_TIMELAPSE_INTERVAL] = seconds.coerceIn(1, 60) }
+        dataStore.edit { it[KEY_TIMELAPSE_INTERVAL] = seconds.coerceIn(MIN_TIMELAPSE_INTERVAL_SECONDS, MAX_TIMELAPSE_INTERVAL_SECONDS) }
     }
 
     override suspend fun setTimelapseFps(fps: Int) {
-        dataStore.edit { it[KEY_TIMELAPSE_FPS] = fps.coerceIn(1, 60) }
+        dataStore.edit { it[KEY_TIMELAPSE_FPS] = fps.coerceIn(MIN_TIMELAPSE_FPS, MAX_TIMELAPSE_FPS) }
     }
 
     override suspend fun setAutoStartTimelapse(enabled: Boolean) {

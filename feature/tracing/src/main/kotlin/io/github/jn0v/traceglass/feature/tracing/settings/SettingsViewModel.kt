@@ -3,6 +3,10 @@ package io.github.jn0v.traceglass.feature.tracing.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.jn0v.traceglass.core.session.GridMode
+import io.github.jn0v.traceglass.core.session.MAX_TIMELAPSE_FPS
+import io.github.jn0v.traceglass.core.session.MAX_TIMELAPSE_INTERVAL_SECONDS
+import io.github.jn0v.traceglass.core.session.MIN_TIMELAPSE_FPS
+import io.github.jn0v.traceglass.core.session.MIN_TIMELAPSE_INTERVAL_SECONDS
 import io.github.jn0v.traceglass.core.session.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,11 +74,13 @@ class SettingsViewModel(
     }
 
     fun onTimelapseIntervalChanged(seconds: Int) {
-        viewModelScope.launch { repository.setTimelapseIntervalSeconds(seconds.coerceIn(1, 60)) }
+        viewModelScope.launch { repository.setTimelapseIntervalSeconds(
+                seconds.coerceIn(MIN_TIMELAPSE_INTERVAL_SECONDS, MAX_TIMELAPSE_INTERVAL_SECONDS)
+            ) }
     }
 
     fun onTimelapseFpsChanged(fps: Int) {
-        viewModelScope.launch { repository.setTimelapseFps(fps.coerceIn(1, 60)) }
+        viewModelScope.launch { repository.setTimelapseFps(fps.coerceIn(MIN_TIMELAPSE_FPS, MAX_TIMELAPSE_FPS)) }
     }
 
     fun onAutoStartTimelapseToggled(enabled: Boolean) {

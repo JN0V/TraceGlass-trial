@@ -43,6 +43,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jn0v.traceglass.core.session.GridMode
+import io.github.jn0v.traceglass.core.session.MAX_TIMELAPSE_FPS
+import io.github.jn0v.traceglass.core.session.MAX_TIMELAPSE_INTERVAL_SECONDS
+import io.github.jn0v.traceglass.core.session.MIN_TIMELAPSE_FPS
+import io.github.jn0v.traceglass.core.session.MIN_TIMELAPSE_INTERVAL_SECONDS
 import io.github.jn0v.traceglass.feature.tracing.R
 import org.koin.androidx.compose.koinViewModel
 
@@ -252,12 +256,14 @@ internal fun SettingsContent(
             value = uiState.timelapseIntervalSeconds,
             title = R.string.settings_timelapse_interval,
             description = R.string.settings_timelapse_interval_slider,
+            range = MIN_TIMELAPSE_INTERVAL_SECONDS..MAX_TIMELAPSE_INTERVAL_SECONDS,
             onChanged = onTimelapseIntervalChanged
         )
         TimelapseSlider(
             value = uiState.timelapseFps,
             title = R.string.settings_timelapse_fps,
             description = R.string.settings_timelapse_fps_slider,
+            range = MIN_TIMELAPSE_FPS..MAX_TIMELAPSE_FPS,
             onChanged = onTimelapseFpsChanged
         )
 
@@ -301,6 +307,7 @@ private fun TimelapseSlider(
     value: Int,
     @androidx.annotation.StringRes title: Int,
     @androidx.annotation.StringRes description: Int,
+    range: IntRange,
     onChanged: (Int) -> Unit
 ) {
     val desc = stringResource(description)
@@ -313,8 +320,9 @@ private fun TimelapseSlider(
                 value = sliderValue,
                 onValueChange = { sliderValue = it },
                 onValueChangeFinished = { onChanged(sliderValue.toInt()) },
-                valueRange = 1f..60f,
-                steps = 58,
+                valueRange = range.first.toFloat()..range.last.toFloat(),
+                // One stop a whole value: the ends are not counted as steps.
+                steps = range.last - range.first - 1,
                 modifier = Modifier.semantics { contentDescription = desc }
             )
         }
