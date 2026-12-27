@@ -397,7 +397,15 @@ class TracingViewModel(
         val compiler = timelapseCompiler ?: return
         val outputFile = java.io.File(cacheDir, "timelapse_output.mp4")
 
-        _uiState.update { it.copy(isCompiling = true, compilationProgress = 0f, compilationError = null) }
+        // A video being compiled has no exported address yet, whatever was exported before it.
+        _uiState.update {
+            it.copy(
+                isCompiling = true,
+                compilationProgress = 0f,
+                compilationError = null,
+                exportedVideoUri = null
+            )
+        }
 
         viewModelScope.launch(ioDispatcher) {
             val result = compiler.compile(
