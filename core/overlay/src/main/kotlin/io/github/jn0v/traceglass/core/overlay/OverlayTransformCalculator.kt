@@ -92,9 +92,11 @@ class OverlayTransformCalculator(
     ): OverlayTransform {
         val detected = extractOuterCorners(markerById)
 
-        // Initialize reference on first 4-marker detection
+        // Initialize reference on first 4-marker detection. A marker seen without
+        // its four corners gives no outer corner: without all four, follow the
+        // markers' centres as for fewer than 4 markers.
         if (referenceCorners == null) {
-            if (cornerIds.size < 4) {
+            if (cornerIds.size < 4 || (0..3).any { it !in detected }) {
                 return computeAffine(markerById.values.toList(), frameWidth, frameHeight)
             }
             referenceCorners = detected.toMap()

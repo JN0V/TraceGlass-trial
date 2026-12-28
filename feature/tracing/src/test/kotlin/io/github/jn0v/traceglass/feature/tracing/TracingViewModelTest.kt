@@ -358,13 +358,70 @@ class TracingViewModelTest {
             val center = Offset(540f, 960f)
             viewModel.onOverlayGesture(center, Offset(10f, 5f), 2f, 15f)
             viewModel.onOverlayGesture(center, Offset(20f, 10f), 0.5f, -5f)
-            // Offset: 10+20=30, 5+10=15
-            assertEquals(30f, viewModel.uiState.value.overlayOffset.x, 0.1f)
-            assertEquals(15f, viewModel.uiState.value.overlayOffset.y, 0.1f)
+            // Offset: the first zoom around the image centre leaves (0, 0), then pan (10, 5);
+            // the second zoom halves it to (5, 2.5), then pan (20, 10) gives (25, 12.5)
+            assertEquals(25f, viewModel.uiState.value.overlayOffset.x, 0.1f)
+            assertEquals(12.5f, viewModel.uiState.value.overlayOffset.y, 0.1f)
             // Scale: 2 * 0.5 = 1
             assertEquals(1f, viewModel.uiState.value.overlayScale, 0.001f)
             // Rotation: 15 + (-5) = 10
             assertEquals(10f, viewModel.uiState.value.overlayRotation, 0.001f)
+        }
+
+        /** Screen position of [imagePoint] (in unscaled, unrotated view coordinates) for the current overlay. */
+        private fun screenOf(viewModel: TracingViewModel, imagePoint: Offset): Offset {
+            val state = viewModel.uiState.value
+            val center = Offset(540f, 960f)
+            val d = (imagePoint - center) * state.overlayScale
+            val rad = Math.toRadians(state.overlayRotation.toDouble())
+            val c = kotlin.math.cos(rad).toFloat()
+            val s = kotlin.math.sin(rad).toFloat()
+            return center + state.overlayOffset + Offset(d.x * c - d.y * s, d.x * s + d.y * c)
+        }
+
+        @Test
+        fun `zoom after a drag keeps the point under the fingers`() {
+            val viewModel = createViewModel()
+            viewModel.onOverlayDrag(Offset(300f, 0f))
+            viewModel.onOverlayGesture(Offset(840f, 960f), Offset.Zero, 2f, 0f)
+            assertEquals(300f, viewModel.uiState.value.overlayOffset.x, 0.1f)
+            assertEquals(0f, viewModel.uiState.value.overlayOffset.y, 0.1f)
+            // Image centre stays at x = 840
+            assertEquals(840f, screenOf(viewModel, Offset(540f, 960f)).x, 0.1f)
+        }
+
+        @Test
+        fun `zoom after a drag off the image centre keeps the point under the fingers`() {
+            val viewModel = createViewModel()
+            viewModel.onOverlayDrag(Offset(300f, 0f))
+            // Fingers at (640, 460): image point (340, 460) before the zoom
+            viewModel.onOverlayGesture(Offset(640f, 460f), Offset.Zero, 2f, 0f)
+            val after = screenOf(viewModel, Offset(340f, 460f))
+            assertEquals(640f, after.x, 0.1f)
+            assertEquals(460f, after.y, 0.1f)
+        }
+
+        @Test
+        fun `zoom with no drag pivots on the fingers`() {
+            val viewModel = createViewModel()
+            viewModel.onOverlayGesture(Offset(340f, 460f), Offset.Zero, 2f, 0f)
+            assertEquals(200f, viewModel.uiState.value.overlayOffset.x, 0.1f)
+            assertEquals(500f, viewModel.uiState.value.overlayOffset.y, 0.1f)
+            val after = screenOf(viewModel, Offset(340f, 460f))
+            assertEquals(340f, after.x, 0.1f)
+            assertEquals(460f, after.y, 0.1f)
+        }
+
+        @Test
+        fun `rotate after a drag keeps the point under the fingers`() {
+            val viewModel = createViewModel()
+            viewModel.onOverlayDrag(Offset(300f, 0f))
+            // Fingers at (840, 960): image point (540, 960), the image centre
+            viewModel.onOverlayGesture(Offset(840f, 960f), Offset.Zero, 1f, 90f)
+            val after = screenOf(viewModel, Offset(540f, 960f))
+            assertEquals(840f, after.x, 0.1f)
+            assertEquals(960f, after.y, 0.1f)
+            assertEquals(90f, viewModel.uiState.value.overlayRotation, 0.001f)
         }
     }
 
@@ -445,6 +502,15 @@ class TracingViewModelTest {
             assertEquals(0f, viewModel.uiState.value.overlayOpacity)
             viewModel.onOpacityChanged(1.5f)
             assertEquals(1f, viewModel.uiState.value.overlayOpacity)
+        }
+
+        @Test
+        fun `an infinite opacity is clamped to 0 or 1`() {
+            val viewModel = createViewModel()
+            viewModel.onOpacityChanged(Float.POSITIVE_INFINITY)
+            assertEquals(1f, viewModel.uiState.value.overlayOpacity)
+            viewModel.onOpacityChanged(Float.NEGATIVE_INFINITY)
+            assertEquals(0f, viewModel.uiState.value.overlayOpacity)
         }
 
         @Test
@@ -1713,7 +1779,7 @@ class TracingViewModelTest {
         @Test
         fun `restoreSession only runs once`() = runTest {
             val repo = FakeSessionRepository()
-            repo.save(SessionData(imageUri = "file:///img"))
+            repo.save(SessionData(imageUri = "file:///img", overlayOffsetX = 120f))
 
             val viewModel = createViewModel(sessionRepository = repo)
             viewModel.restoreSession()
@@ -1736,7 +1802,7 @@ class TracingViewModelTest {
 
                 var shouldCancel = true
                 val cancellingRepo = object : SessionRepository {
-                    private val data = MutableStateFlow(SessionData(imageUri = "file:///img"))
+                    private val data = MutableStateFlow(SessionData(imageUri = "file:///img", overlayOffsetX = 120f))
                     override val sessionData: kotlinx.coroutines.flow.Flow<SessionData> = kotlinx.coroutines.flow.flow {
                         if (shouldCancel) throw kotlin.coroutines.cancellation.CancellationException("simulated cancellation")
                         emit(data.value)
@@ -1773,7 +1839,7 @@ class TracingViewModelTest {
             try {
                 var shouldFail = true
                 val failingRepo = object : SessionRepository {
-                    private val data = MutableStateFlow(SessionData(imageUri = "file:///img"))
+                    private val data = MutableStateFlow(SessionData(imageUri = "file:///img", overlayOffsetX = 120f))
                     override val sessionData: kotlinx.coroutines.flow.Flow<SessionData> = kotlinx.coroutines.flow.flow {
                         if (shouldFail) throw java.io.IOException("DataStore corruption")
                         emit(data.value)

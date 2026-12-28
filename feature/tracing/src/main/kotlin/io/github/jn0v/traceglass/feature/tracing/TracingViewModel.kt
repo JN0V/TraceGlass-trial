@@ -15,6 +15,8 @@ import io.github.jn0v.traceglass.core.overlay.TrackingStateManager
 import io.github.jn0v.traceglass.core.overlay.TrackingStatus
 import io.github.jn0v.traceglass.core.session.DEFAULT_TIMELAPSE_FPS
 import io.github.jn0v.traceglass.core.session.DEFAULT_TIMELAPSE_INTERVAL_SECONDS
+import io.github.jn0v.traceglass.core.session.MAX_BREAK_INTERVAL_MINUTES
+import io.github.jn0v.traceglass.core.session.MIN_BREAK_INTERVAL_MINUTES
 import io.github.jn0v.traceglass.core.session.SessionData
 import io.github.jn0v.traceglass.core.session.SessionRepository
 import io.github.jn0v.traceglass.core.session.SettingsRepository
@@ -158,6 +160,8 @@ class TracingViewModel(
     }
 
     fun onOpacityChanged(opacity: Float) {
+        // coerceIn lets NaN through: keep the current opacity instead.
+        if (opacity.isNaN()) return
         _uiState.update { it.copy(overlayOpacity = opacity.coerceIn(0f, 1f)) }
         debounceSave()
     }
@@ -178,14 +182,24 @@ class TracingViewModel(
 
     fun onOverlayGesture(centroid: Offset, pan: Offset, zoom: Float, rotation: Float) {
         if (_uiState.value.isOverlayLocked) return
-        manualOffset += pan
-        if (zoom != 1f) {
-            // Adjust offset so scale originates from the gesture centroid, not the view center
+        // A zoom that is not positive and finite (0, negative, NaN, infinite) is ignored:
+        // multiplied in, it would lose the overlay's scale for good.
+        if (zoom != 1f && isValidScaleFactor(zoom)) {
+            // Scale around the gesture centroid: the image centre sits at viewCenter + offset,
+            // so its distance to the centroid is multiplied by the zoom, which keeps the
+            // image point under the fingers in place, whatever the current offset.
             val viewCenter = Offset(viewWidth / 2f, viewHeight / 2f)
-            manualOffset += (centroid - viewCenter) * (1f - zoom)
+            manualOffset = manualOffset * zoom + (centroid - viewCenter) * (1f - zoom)
             manualScaleFactor *= zoom
         }
-        if (rotation != 0f) {
+        // A pan with a coordinate that is not finite (NaN, infinite) is ignored whole: added
+        // in, it would lose the overlay's offset for good. The rest of the gesture still applies.
+        if (isFiniteDistance(pan)) {
+            manualOffset += pan
+        }
+        // An angle that is not finite (NaN, infinite) is ignored: added in, it would lose
+        // the overlay's rotation for good. The rest of the gesture still applies.
+        if (rotation != 0f && rotation.isFinite()) {
             manualRotation += rotation
         }
         updateOverlayFromCombined()
@@ -194,20 +208,33 @@ class TracingViewModel(
 
     fun onOverlayDrag(delta: Offset) {
         if (_uiState.value.isOverlayLocked) return
+        // A distance with a coordinate that is not finite (NaN, infinite) is ignored whole:
+        // added in, it would lose the overlay's offset for good.
+        if (!isFiniteDistance(delta)) return
         manualOffset += delta
         updateOverlayFromCombined()
         debounceSave()
     }
 
+    private fun isFiniteDistance(distance: Offset): Boolean =
+        distance.x.isFinite() && distance.y.isFinite()
+
     fun onOverlayScale(scaleFactor: Float) {
         if (_uiState.value.isOverlayLocked) return
+        // A factor that is not positive and finite is ignored: 0 would leave the scale at 0 for good.
+        if (!isValidScaleFactor(scaleFactor)) return
         manualScaleFactor *= scaleFactor
         updateOverlayFromCombined()
         debounceSave()
     }
 
+    private fun isValidScaleFactor(factor: Float): Boolean = factor.isFinite() && factor > 0f
+
     fun onOverlayRotate(angleDelta: Float) {
         if (_uiState.value.isOverlayLocked) return
+        // An angle that is not finite (NaN, infinite) is ignored: added in, it would lose
+        // the overlay's rotation for good.
+        if (!angleDelta.isFinite()) return
         manualRotation += angleDelta
         updateOverlayFromCombined()
         debounceSave()
@@ -246,6 +273,7 @@ class TracingViewModel(
 
     fun onViewportZoom(zoomFactor: Float) {
         if (!_uiState.value.isOverlayLocked) return
+        if (!zoomFactor.isFinite()) return
         _uiState.update {
             val newZoom = (it.viewportZoom * zoomFactor).coerceIn(1f, 5f)
             val maxPanX = (newZoom - 1f) * viewWidth / 2f
@@ -375,7 +403,15 @@ class TracingViewModel(
         val compiler = timelapseCompiler ?: return
         val outputFile = java.io.File(cacheDir, "timelapse_output.mp4")
 
-        _uiState.update { it.copy(isCompiling = true, compilationProgress = 0f, compilationError = null) }
+        // A video being compiled has no exported address yet, whatever was exported before it.
+        _uiState.update {
+            it.copy(
+                isCompiling = true,
+                compilationProgress = 0f,
+                compilationError = null,
+                exportedVideoUri = null
+            )
+        }
 
         viewModelScope.launch(ioDispatcher) {
             val result = compiler.compile(
@@ -583,6 +619,13 @@ class TracingViewModel(
             // Store pending restore data and show dialog
             pendingRestoreData.set(data)
 
+            // Only a picture, every other field at its default: the picture just
+            // picked in the walkthrough, not a session to resume. Apply it unasked.
+            if (data == SessionData(imageUri = data.imageUri)) {
+                onResumeSessionAccepted()
+                return
+            }
+
             _uiState.update { it.copy(showResumeSessionDialog = true) }
         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
             // Transition back to Idle so retry works after cancellation
@@ -602,6 +645,10 @@ class TracingViewModel(
         manualOffset = Offset(data.overlayOffsetX, data.overlayOffsetY)
         manualScaleFactor = data.overlayScale
         manualRotation = data.overlayRotation
+        // Hold the saved pan within the bounds its zoom allows, as onViewportPan does.
+        // A zoom saved below 1 allows no pan (and must not give inverted bounds).
+        val maxPanX = ((data.viewportZoom - 1f) * viewWidth / 2f).coerceAtLeast(0f)
+        val maxPanY = ((data.viewportZoom - 1f) * viewHeight / 2f).coerceAtLeast(0f)
         _uiState.update {
             it.copy(
                 showResumeSessionDialog = false,
@@ -614,8 +661,8 @@ class TracingViewModel(
                 isSessionActive = data.isSessionActive,
                 isOverlayLocked = data.isOverlayLocked,
                 viewportZoom = data.viewportZoom,
-                viewportPanX = data.viewportPanX,
-                viewportPanY = data.viewportPanY
+                viewportPanX = data.viewportPanX.coerceIn(-maxPanX, maxPanX),
+                viewportPanY = data.viewportPanY.coerceIn(-maxPanY, maxPanY)
             )
         }
         restoreState.set(RestoreState.Completed)
@@ -710,7 +757,8 @@ class TracingViewModel(
     private fun restartBreakTimer() {
         breakTimerJob?.cancel()
         if (!breakReminderEnabled || !_uiState.value.isSessionActive) return
-        val intervalMs = breakReminderIntervalMinutes.coerceIn(1, 120).toLong() * 60_000L
+        val intervalMs = breakReminderIntervalMinutes
+            .coerceIn(MIN_BREAK_INTERVAL_MINUTES, MAX_BREAK_INTERVAL_MINUTES).toLong() * 60_000L
         breakTimerJob = viewModelScope.launch {
             delay(intervalMs)
             _uiState.update { it.copy(showBreakReminder = true) }
