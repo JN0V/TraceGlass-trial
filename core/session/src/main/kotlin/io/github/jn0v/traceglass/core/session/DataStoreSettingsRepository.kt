@@ -36,6 +36,10 @@ class DataStoreSettingsRepository(
                 gridMode = prefs[KEY_GRID_MODE]
                     ?.let { name -> GridMode.entries.firstOrNull { it.name == name } }
                     ?: GridMode.OFF,
+                timelapseIntervalSeconds = (prefs[KEY_TIMELAPSE_INTERVAL] ?: DEFAULT_TIMELAPSE_INTERVAL_SECONDS)
+                    .coerceIn(MIN_TIMELAPSE_INTERVAL_SECONDS, MAX_TIMELAPSE_INTERVAL_SECONDS),
+                timelapseFps = (prefs[KEY_TIMELAPSE_FPS] ?: DEFAULT_TIMELAPSE_FPS)
+                    .coerceIn(MIN_TIMELAPSE_FPS, MAX_TIMELAPSE_FPS),
                 autoStartTimelapse = prefs[KEY_AUTO_START_TIMELAPSE] ?: true
             )
         }
@@ -60,12 +64,22 @@ class DataStoreSettingsRepository(
         dataStore.edit { it[KEY_GRID_MODE] = mode.name }
     }
 
+    override suspend fun setTimelapseIntervalSeconds(seconds: Int) {
+        dataStore.edit { it[KEY_TIMELAPSE_INTERVAL] = seconds.coerceIn(MIN_TIMELAPSE_INTERVAL_SECONDS, MAX_TIMELAPSE_INTERVAL_SECONDS) }
+    }
+
+    override suspend fun setTimelapseFps(fps: Int) {
+        dataStore.edit { it[KEY_TIMELAPSE_FPS] = fps.coerceIn(MIN_TIMELAPSE_FPS, MAX_TIMELAPSE_FPS) }
+    }
+
     override suspend fun setAutoStartTimelapse(enabled: Boolean) {
         dataStore.edit { it[KEY_AUTO_START_TIMELAPSE] = enabled }
     }
 
     companion object {
         private val KEY_AUTO_START_TIMELAPSE = booleanPreferencesKey("settings_auto_start_timelapse")
+        private val KEY_TIMELAPSE_INTERVAL = intPreferencesKey("settings_timelapse_interval_seconds")
+        private val KEY_TIMELAPSE_FPS = intPreferencesKey("settings_timelapse_fps")
         private val KEY_AUDIO_FEEDBACK = booleanPreferencesKey("settings_audio_feedback")
         private val KEY_BREAK_REMINDER = booleanPreferencesKey("settings_break_reminder")
         private val KEY_BREAK_INTERVAL = intPreferencesKey("settings_break_interval")

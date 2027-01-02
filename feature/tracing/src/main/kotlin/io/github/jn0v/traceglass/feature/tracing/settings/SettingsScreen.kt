@@ -43,6 +43,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jn0v.traceglass.core.session.GridMode
+import io.github.jn0v.traceglass.core.session.MAX_TIMELAPSE_FPS
+import io.github.jn0v.traceglass.core.session.MAX_TIMELAPSE_INTERVAL_SECONDS
+import io.github.jn0v.traceglass.core.session.MIN_TIMELAPSE_FPS
+import io.github.jn0v.traceglass.core.session.MIN_TIMELAPSE_INTERVAL_SECONDS
 import io.github.jn0v.traceglass.feature.tracing.R
 import org.koin.androidx.compose.koinViewModel
 
@@ -79,6 +83,8 @@ fun SettingsScreen(
             onBreakIntervalChanged = viewModel::onBreakIntervalChanged,
             onPerspectiveCorrectionToggled = viewModel::onPerspectiveCorrectionToggled,
             onGridChanged = viewModel::onGridChanged,
+            onTimelapseIntervalChanged = viewModel::onTimelapseIntervalChanged,
+            onTimelapseFpsChanged = viewModel::onTimelapseFpsChanged,
             onAutoStartTimelapseToggled = viewModel::onAutoStartTimelapseToggled,
             onReopenOnboarding = onReopenOnboarding,
             onSetupGuide = onSetupGuide,
@@ -96,6 +102,8 @@ internal fun SettingsContent(
     onBreakIntervalChanged: (Int) -> Unit,
     onPerspectiveCorrectionToggled: (Boolean) -> Unit,
     onGridChanged: (GridMode) -> Unit = {},
+    onTimelapseIntervalChanged: (Int) -> Unit = {},
+    onTimelapseFpsChanged: (Int) -> Unit = {},
     onAutoStartTimelapseToggled: (Boolean) -> Unit = {},
     onReopenOnboarding: () -> Unit,
     onSetupGuide: () -> Unit,
@@ -244,6 +252,23 @@ internal fun SettingsContent(
 
         HorizontalDivider()
 
+        TimelapseSlider(
+            value = uiState.timelapseIntervalSeconds,
+            title = R.string.settings_timelapse_interval,
+            description = R.string.settings_timelapse_interval_slider,
+            range = MIN_TIMELAPSE_INTERVAL_SECONDS..MAX_TIMELAPSE_INTERVAL_SECONDS,
+            onChanged = onTimelapseIntervalChanged
+        )
+        TimelapseSlider(
+            value = uiState.timelapseFps,
+            title = R.string.settings_timelapse_fps,
+            description = R.string.settings_timelapse_fps_slider,
+            range = MIN_TIMELAPSE_FPS..MAX_TIMELAPSE_FPS,
+            onChanged = onTimelapseFpsChanged
+        )
+
+        HorizontalDivider()
+
         ListItem(
             headlineContent = { Text(stringResource(R.string.settings_setup_guide)) },
             supportingContent = { Text(stringResource(R.string.settings_setup_guide_desc)) },
@@ -276,3 +301,30 @@ private fun gridModeLabel(mode: GridMode): String = stringResource(
         GridMode.GOLDEN_RATIO -> R.string.settings_grid_golden
     }
 )
+
+@Composable
+private fun TimelapseSlider(
+    value: Int,
+    @androidx.annotation.StringRes title: Int,
+    @androidx.annotation.StringRes description: Int,
+    range: IntRange,
+    onChanged: (Int) -> Unit
+) {
+    val desc = stringResource(description)
+    var sliderValue by remember { mutableFloatStateOf(value.toFloat()) }
+    LaunchedEffect(value) { sliderValue = value.toFloat() }
+    ListItem(
+        headlineContent = { Text(stringResource(title, sliderValue.toInt())) },
+        supportingContent = {
+            Slider(
+                value = sliderValue,
+                onValueChange = { sliderValue = it },
+                onValueChangeFinished = { onChanged(sliderValue.toInt()) },
+                valueRange = range.first.toFloat()..range.last.toFloat(),
+                // One stop a whole value: the ends are not counted as steps.
+                steps = range.last - range.first - 1,
+                modifier = Modifier.semantics { contentDescription = desc }
+            )
+        }
+    )
+}

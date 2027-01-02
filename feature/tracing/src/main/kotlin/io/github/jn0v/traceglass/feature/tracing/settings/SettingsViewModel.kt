@@ -3,6 +3,10 @@ package io.github.jn0v.traceglass.feature.tracing.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.jn0v.traceglass.core.session.GridMode
+import io.github.jn0v.traceglass.core.session.MAX_TIMELAPSE_FPS
+import io.github.jn0v.traceglass.core.session.MAX_TIMELAPSE_INTERVAL_SECONDS
+import io.github.jn0v.traceglass.core.session.MIN_TIMELAPSE_FPS
+import io.github.jn0v.traceglass.core.session.MIN_TIMELAPSE_INTERVAL_SECONDS
 import io.github.jn0v.traceglass.core.session.MAX_BREAK_INTERVAL_MINUTES
 import io.github.jn0v.traceglass.core.session.MIN_BREAK_INTERVAL_MINUTES
 import io.github.jn0v.traceglass.core.session.SettingsRepository
@@ -31,6 +35,8 @@ class SettingsViewModel(
                         breakReminderIntervalMinutes = data.breakReminderIntervalMinutes,
                         perspectiveCorrectionEnabled = data.perspectiveCorrectionEnabled,
                         gridMode = data.gridMode,
+                        timelapseIntervalSeconds = data.timelapseIntervalSeconds,
+                        timelapseFps = data.timelapseFps,
                         autoStartTimelapse = data.autoStartTimelapse
                     )
                 }
@@ -67,6 +73,16 @@ class SettingsViewModel(
         viewModelScope.launch {
             repository.setGridMode(mode)
         }
+    }
+
+    fun onTimelapseIntervalChanged(seconds: Int) {
+        viewModelScope.launch { repository.setTimelapseIntervalSeconds(
+                seconds.coerceIn(MIN_TIMELAPSE_INTERVAL_SECONDS, MAX_TIMELAPSE_INTERVAL_SECONDS)
+            ) }
+    }
+
+    fun onTimelapseFpsChanged(fps: Int) {
+        viewModelScope.launch { repository.setTimelapseFps(fps.coerceIn(MIN_TIMELAPSE_FPS, MAX_TIMELAPSE_FPS)) }
     }
 
     fun onAutoStartTimelapseToggled(enabled: Boolean) {
