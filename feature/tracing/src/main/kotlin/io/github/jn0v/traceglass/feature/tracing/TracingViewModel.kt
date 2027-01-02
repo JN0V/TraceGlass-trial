@@ -721,6 +721,9 @@ class TracingViewModel(
 
     fun onTimelapseRestoreCompile() {
         _uiState.update { it.copy(showTimelapseRestoreDialog = false, pendingTimelapseSnapshotCount = 0) }
+        // A recording compiled from the restore dialog is over, as one ended by stopTimelapse is:
+        // the next startTimelapse begins with an empty storage.
+        previousRecordingStopped = true
 
         viewModelScope.launch(ioDispatcher) {
             val snapshotFiles = snapshotStorage?.getSnapshotFiles() ?: emptyList()
